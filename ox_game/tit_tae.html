@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OX Game - Animated Version</title>
+<style>
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        height: 100vh;
+        background: linear-gradient(135deg, #f5a623, #f76b1c);
+        font-family: 'Arial', sans-serif;
+        color: #fff;
+    }
+
+    h1 {
+        margin-bottom: 20px;
+        text-shadow: 2px 2px #333;
+    }
+
+    .game-board {
+        display: grid;
+        grid-template-columns: repeat(3, 120px);
+        grid-template-rows: repeat(3, 120px);
+        gap: 10px;
+        position: relative;
+    }
+
+    .cell {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 3rem;
+        background-color: #fff;
+        color: #333;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: transform 0.3s, background 0.3s;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .cell:hover {
+        transform: scale(1.1);
+        background-color: #ffecb3;
+    }
+
+    .winner {
+        margin-top: 25px;
+        font-size: 1.8rem;
+        font-weight: bold;
+        text-shadow: 1px 1px #222;
+    }
+
+    button {
+        margin-top: 20px;
+        padding: 12px 25px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #fff;
+        color: #f76b1c;
+        transition: background 0.3s, color 0.3s;
+    }
+
+    button:hover {
+        background: #f76b1c;
+        color: #fff;
+    }
+
+    /* Winning line animation */
+    .line {
+        position: absolute;
+        height: 5px;
+        background-color: #00ff99;
+        transform-origin: left center;
+        animation: drawLine 0.5s forwards;
+    }
+
+    @keyframes drawLine {
+        from { width: 0; }
+        to { width: 100%; }
+    }
+</style>
+</head>
+<body>
+
+<h1>OX Game - Animated</h1>
+<div class="game-board" id="board">
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+</div>
+<div class="winner" id="winner"></div>
+<button onclick="resetGame()">Restart Game</button>
+
+<script>
+const board = document.getElementById('board');
+const cells = document.querySelectorAll('.cell');
+const winnerText = document.getElementById('winner');
+let turn = 'X';
+let lineDrawn = false;
+
+function drawLine(pattern) {
+    const line = document.createElement('div');
+    line.classList.add('line');
+    
+    if ([0,1,2].includes(pattern[0]) && [0,1,2].includes(pattern[2])) { // top row
+        line.style.top = '20px';
+        line.style.left = '0';
+        line.style.width = '100%';
+    } else if ([3,4,5].includes(pattern[0])) { // middle row
+        line.style.top = '130px';
+        line.style.left = '0';
+        line.style.width = '100%';
+    } else if ([6,7,8].includes(pattern[0])) { // bottom row
+        line.style.top = '240px';
+        line.style.left = '0';
+        line.style.width = '100%';
+    } else if ([0,3,6].includes(pattern[0])) { // left column
+        line.style.width = '5px';
+        line.style.height = '100%';
+        line.style.left = '20px';
+        line.style.top = '0';
+        line.style.animation = 'drawLineCol 0.5s forwards';
+        line.style.transform = 'scaleY(0)';
+        line.style.transformOrigin = 'top center';
+    } else if ([1,4,7].includes(pattern[0])) { // middle column
+        line.style.width = '5px';
+        line.style.height = '100%';
+        line.style.left = '130px';
+        line.style.top = '0';
+        line.style.animation = 'drawLineCol 0.5s forwards';
+        line.style.transform = 'scaleY(0)';
+        line.style.transformOrigin = 'top center';
+    } else if ([2,5,8].includes(pattern[0])) { // right column
+        line.style.width = '5px';
+        line.style.height = '100%';
+        line.style.left = '240px';
+        line.style.top = '0';
+        line.style.animation = 'drawLineCol 0.5s forwards';
+        line.style.transform = 'scaleY(0)';
+        line.style.transformOrigin = 'top center';
+    } else if (pattern.toString() === '0,4,8') { // diagonal TL-BR
+        line.style.width = '340px';
+        line.style.height = '5px';
+        line.style.top = '0';
+        line.style.left = '0';
+        line.style.transform = 'rotate(45deg) scaleX(0)';
+        line.style.transformOrigin = 'left center';
+        line.style.animation = 'drawLine 0.5s forwards';
+    } else if (pattern.toString() === '2,4,6') { // diagonal TR-BL
+        line.style.width = '340px';
+        line.style.height = '5px';
+        line.style.top = '0';
+        line.style.left = '0';
+        line.style.transform = 'rotate(-45deg) scaleX(0)';
+        line.style.transformOrigin = 'left center';
+        line.style.animation = 'drawLine 0.5s forwards';
+    }
+
+    board.appendChild(line);
+}
+
+function checkWinner() {
+    const winPatterns = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+    ];
+
+    for (const pattern of winPatterns) {
+        const [a, b, c] = pattern;
+        if (cells[a].textContent && 
+            cells[a].textContent === cells[b].textContent && 
+            cells[a].textContent === cells[c].textContent) {
+            winnerText.textContent = `Winner: ${cells[a].textContent}`;
+            if (!lineDrawn) drawLine(pattern);
+            lineDrawn = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+function handleClick(e) {
+    if (e.target.textContent || winnerText.textContent) return;
+    e.target.textContent = turn;
+    e.target.style.color = turn === 'X' ? '#ff4d4d' : '#1aff1a';
+    if (!checkWinner()) {
+        turn = turn === 'X' ? 'O' : 'X';
+    }
+}
+
+function resetGame() {
+    cells.forEach(cell => cell.textContent = '');
+    winnerText.textContent = '';
+    turn = 'X';
+    lineDrawn = false;
+    document.querySelectorAll('.line').forEach(l => l.remove());
+}
+
+cells.forEach(cell => cell.addEventListener('click', handleClick));
+</script>
+
+<style>
+@keyframes drawLineCol {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+}
+</style>
+
+</body>
+</html>
